@@ -54,7 +54,7 @@ Add it to cron to verify new contacts every night:
 
 | band | statuses | suggested action |
 | --- | --- | --- |
-| `safe` | valid, alias | send |
+| `safe` | valid, valid_catchall, alias | send |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full, no_reply | remove or mark Do Not Contact |
 | `judgement` | catch_all, unknown, risky_legacy, role and others | send to engaged contacts only |
 

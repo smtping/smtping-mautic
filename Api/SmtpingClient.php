@@ -15,7 +15,7 @@ class SmtpingClient
     public const BASE_URL = 'https://api.smtping.com/api/v1';
     public const BULK_MAX = 100000;
 
-    private const SAFE = ['valid', 'alias'];
+    private const SAFE = ['valid', 'alias', 'valid_catchall'];
     private const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full', 'no_reply'];
 
     private Client $http;
@@ -29,7 +29,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.0.1',
+                'User-Agent' => 'smtping-mautic/1.0.2',
             ],
         ]);
     }
@@ -46,11 +46,19 @@ class SmtpingClient
         return 'judgement';
     }
 
+    /** The band the API returned; the local map only when it is missing. */
+    public static function bandOf(array $row): string
+    {
+        $band = $row['band'] ?? null;
+
+        return in_array($band, ['safe', 'avoid', 'judgement'], true) ? $band : self::band(isset($row['status']) ? (string) $row['status'] : null);
+    }
+
     /** @return array<string, mixed> */
     public function verify(string $email): array
     {
         $r = $this->request('POST', 'verify/single', ['email' => trim($email)]);
-        $r['band'] = self::band($r['status'] ?? null);
+        $r['band'] = self::bandOf($r);
 
         return $r;
     }
