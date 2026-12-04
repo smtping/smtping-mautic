@@ -56,7 +56,7 @@ Add it to cron to verify new contacts every night:
 | --- | --- | --- |
 | `safe` | valid, alias | send |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full | remove or mark Do Not Contact |
-| `judgement` | catch_all, unknown, role and others | send to engaged contacts only |
+| `judgement` | catch_all, unknown, risky_legacy, role and others | send to engaged contacts only |
 
 Segment example: filter **SMTPing band** equals `safe` to build a send-ready segment.
 
