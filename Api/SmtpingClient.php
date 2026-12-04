@@ -16,7 +16,7 @@ class SmtpingClient
     public const BULK_MAX = 100000;
 
     private const SAFE = ['valid', 'alias'];
-    private const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full'];
+    private const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full', 'no_reply'];
 
     private Client $http;
 
@@ -29,7 +29,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.0.0',
+                'User-Agent' => 'smtping-mautic/1.0.1',
             ],
         ]);
     }
