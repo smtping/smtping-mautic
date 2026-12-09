@@ -15,6 +15,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * php bin/console mautic:smtping:verify [--limit=5000] [--segment=ID] [--older-than=DAYS]
+ * php bin/console mautic:smtping:verify --offline=EMAIL
+ * php bin/console mautic:smtping:verify --catchall=DOMAIN_OR_EMAIL
  */
 class VerifyContactsCommand extends Command
 {
@@ -30,7 +32,9 @@ class VerifyContactsCommand extends Command
             ->addOption('limit', 'l', InputOption::VALUE_REQUIRED, 'Maximum contacts per run (max 100000)', '5000')
             ->addOption('segment', 's', InputOption::VALUE_REQUIRED, 'Only contacts in this segment ID')
             ->addOption('older-than', null, InputOption::VALUE_REQUIRED, 'Re-verify contacts last checked more than N days ago')
-            ->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Maximum wait for a bulk job, in seconds', '1800');
+            ->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Maximum wait for a bulk job, in seconds', '1800')
+            ->addOption('offline', null, InputOption::VALUE_REQUIRED, 'Only run an offline check of this one address and print the result; contacts are not touched. 1 credit for a reject or an earlier verdict, free when unknown.')
+            ->addOption('catchall', null, InputOption::VALUE_REQUIRED, 'Only run a catch-all check of this domain (or the domain of this address) and print the result; contacts are not touched. 1 credit, free when cached or unknown.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -39,6 +43,17 @@ class VerifyContactsCommand extends Command
             $output->writeln('<error>Configure and publish SMTPing Email Verifier in Settings > Plugins first.</error>');
 
             return Command::FAILURE;
+        }
+
+        $offline  = $input->getOption('offline');
+        $catchall = $input->getOption('catchall');
+        if (null !== $offline && null !== $catchall) {
+            $output->writeln('<error>Use --offline or --catchall, not both.</error>');
+
+            return Command::INVALID;
+        }
+        if (null !== $offline || null !== $catchall) {
+            return $this->checkOne(null !== $offline ? 'offline' : 'catchall', (string) ($offline ?? $catchall), $output);
         }
 
         $created = $this->fields->ensure();
@@ -74,6 +89,30 @@ class VerifyContactsCommand extends Command
         }
 
         $output->writeln(sprintf('Done. safe: %d, judgement: %d, avoid: %d', $counts['safe'], $counts['judgement'], $counts['avoid']));
+
+        return Command::SUCCESS;
+    }
+
+    /** One opt-in check of one input. Prints the API answer and writes nothing to contacts. */
+    private function checkOne(string $check, string $value, OutputInterface $output): int
+    {
+        try {
+            $client = $this->settings->client();
+            $r      = 'offline' === $check ? $client->offlineCheck($value) : $client->catchallCheck($value);
+        } catch (SmtpingException $e) {
+            $output->writeln('<error>SMTPing: '.$e->getMessage().'</error>');
+
+            return Command::FAILURE;
+        }
+
+        if ('offline' === $check) {
+            $reasons = isset($r['reasons']) && is_array($r['reasons']) ? implode(', ', $r['reasons']) : '';
+            $output->writeln(sprintf('%s: %s%s', (string) ($r['email'] ?? $value), (string) ($r['status'] ?? 'unknown'), '' !== $reasons ? ' ('.$reasons.')' : ''));
+        } else {
+            $output->writeln(sprintf('%s: %s', (string) ($r['domain'] ?? $value), (string) ($r['result'] ?? 'unknown')));
+        }
+        $output->writeln(sprintf('Credits charged: %d, remaining: %s', (int) ($r['creditsCharged'] ?? 0), (string) ($r['remainingCredits'] ?? '?')));
+        $output->writeln((string) json_encode($r, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), OutputInterface::VERBOSITY_VERBOSE);
 
         return Command::SUCCESS;
     }

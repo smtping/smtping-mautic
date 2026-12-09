@@ -50,6 +50,23 @@ Add it to cron to verify new contacts every night:
 15 2 * * * php /path/to/mautic/bin/console mautic:smtping:verify --limit=20000
 ```
 
+## Check one address or one domain
+
+Two opt-in checks print their answer in the console. They write nothing to contacts, and a normal run of the command does not use them.
+
+```bash
+# offline check: lists and earlier verdicts only, no SMTP probe
+php bin/console mautic:smtping:verify --offline=jane@example.com
+
+# catch-all check of a domain (an address works too: only its domain is checked)
+php bin/console mautic:smtping:verify --catchall=example.com
+```
+
+- `--offline`: returns `reject` with its reasons, the verdict of an earlier full verification, or `unknown`. 1 credit for a reject or an earlier verdict, free when unknown.
+- `--catchall`: returns `catchall`, `not_catchall` or `unknown`. 1 credit, free when cached or unknown.
+
+Add `-v` to print the full API answer.
+
 ## Bands
 
 | band | statuses | suggested action |
@@ -62,7 +79,7 @@ Segment example: filter **SMTPing band** equals `safe` to build a send-ready seg
 
 ## Credits
 
-1 credit per verified address, including form checks. Every SMTPing account gets 25 free credits per day. See [pricing](https://smtping.com/pricing).
+1 credit per verified address, including form checks. Offline check: 1 credit for a reject or an earlier verdict, free when unknown. Catch-all check: 1 credit, free when cached or unknown. Every SMTPing account gets 25 free credits per day. See [pricing](https://smtping.com/pricing).
 
 ## Links
 
