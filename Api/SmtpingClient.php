@@ -29,7 +29,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.0.2',
+                'User-Agent' => 'smtping-mautic/1.1.0',
             ],
         ]);
     }
@@ -61,6 +61,38 @@ class SmtpingClient
         $r['band'] = self::bandOf($r);
 
         return $r;
+    }
+
+    /**
+     * Offline check, without any SMTP probe: lists and earlier verdicts only.
+     * 1 credit for a reject or an earlier verdict, free when unknown.
+     *
+     * @return array<string, mixed>
+     */
+    public function offlineCheck(string $email): array
+    {
+        $email = trim($email);
+        if ('' === $email) {
+            throw new SmtpingException('An email address is required.');
+        }
+
+        return $this->request('POST', 'verify/offline', ['email' => $email]);
+    }
+
+    /**
+     * Catch-all check of a domain. An email address is accepted: only its domain is checked.
+     * 1 credit, free when cached or unknown.
+     *
+     * @return array<string, mixed>
+     */
+    public function catchallCheck(string $domainOrEmail): array
+    {
+        $value = trim($domainOrEmail);
+        if ('' === $value) {
+            throw new SmtpingException('A domain or an email address is required.');
+        }
+
+        return $this->request('POST', 'checks/catchall', str_contains($value, '@') ? ['email' => $value] : ['domain' => $value]);
     }
 
     /**
