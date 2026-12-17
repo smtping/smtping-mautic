@@ -1,6 +1,6 @@
 {
     "name": "smtping/mautic-email-verifier",
-    "description": "SMTPing Email Verifier for Mautic: verify contacts, block risky addresses on forms, route campaigns by verification result.",
+    "description": "SMTPing Email Verifier for Mautic: verify contacts, block harmful addresses on forms, route campaigns by verification result.",
     "type": "mautic-plugin",
     "license": "GPL-3.0-or-later",
     "keywords": [

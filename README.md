@@ -1,8 +1,8 @@
 # SMTPing Email Verifier for Mautic
 
-Verify Mautic contacts with [SMTPing](https://smtping.com), block risky addresses on Mautic forms and route campaigns by verification result.
+Verify Mautic contacts with [SMTPing](https://smtping.com), block harmful addresses on Mautic forms and route campaigns by verification result.
 
-- **Forms**: every email field is checked on submit. Invalid, spamtrap, disposable and other risky addresses get an error message. Fails open if the API is unreachable.
+- **Forms**: every email field is checked on submit. Invalid, spamtrap, disposable and other harmful addresses get an error message. Fails open if the API is unreachable.
 - **Contacts**: a console command verifies contacts in bulk (up to 100,000 per run) and stores `smtping_status`, `smtping_band` and `smtping_verified_at` on each contact. Use them in segment filters.
 - **Campaigns**: a "Verify email with SMTPing" action and an "SMTPing band" condition.
 
@@ -26,7 +26,7 @@ Or manually: download the latest release zip, extract it to `plugins/SmtpingBund
 
 1. In Mautic, open **Settings > Plugins**, then **SMTPing Email Verifier**.
 2. Paste your API key from the [SMTPing dashboard](https://app.smtping.com) and set **Published** to Yes.
-3. Under **Features**, choose whether to block risky addresses on forms and which bands to block.
+3. Under **Features**, choose whether to block harmful addresses on forms and which bands to block.
 4. Save.
 
 ## Verify existing contacts
@@ -73,13 +73,16 @@ Add `-v` to print the full API answer.
 | --- | --- | --- |
 | `safe` | valid, valid_catchall, alias | send |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full, no_reply | remove or mark Do Not Contact |
-| `judgement` | catch_all, unknown, risky_legacy, role and others | send to engaged contacts only |
+| `judgement` | catch_all, risky, risky_legacy, unknown, role and others | send to engaged contacts only |
+
+- `risky`: We tried to check this mailbox, but its mail server could not be reached, refused our check, or accepted the address without any proof. It may exist or not. Send only to people who opened or clicked recently, in small batches. Charged like every verdict. Only unknown is free.
+- `unknown`: We could not check this address this time, for example because its DNS did not answer. Unknown is free: check it again later.
 
 Segment example: filter **SMTPing band** equals `safe` to build a send-ready segment.
 
 ## Credits
 
-1 credit per verified address, including form checks. Offline check: 1 credit for a reject or an earlier verdict, free when unknown. Catch-all check: 1 credit, free when cached or unknown. Every SMTPing account gets 25 free credits per day. See [pricing](https://smtping.com/pricing).
+1 credit per verified address, including form checks; unknown results are never charged. Offline check: 1 credit for a reject or an earlier verdict, free when unknown. Catch-all check: 1 credit, free when cached or unknown. Every SMTPing account gets 25 free credits per day. See [pricing](https://smtping.com/pricing).
 
 ## Links
 
