@@ -15,6 +15,7 @@ class SmtpingClient
     public const BASE_URL = 'https://api.smtping.com/api/v1';
     public const BULK_MAX = 100000;
 
+    // valid_catchall is retired; it is kept here only so older results stay in the safe band.
     private const SAFE = ['valid', 'alias', 'valid_catchall'];
     private const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full', 'no_reply'];
 
@@ -29,7 +30,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.1.1',
+                'User-Agent' => 'smtping-mautic/1.2.0',
             ],
         ]);
     }
@@ -53,6 +54,21 @@ class SmtpingClient
         $band = $row['band'] ?? null;
 
         return in_array($band, ['safe', 'avoid', 'judgement'], true) ? $band : self::band(isset($row['status']) ? (string) $row['status'] : null);
+    }
+
+    /**
+     * "Catch-all resolved: 168 valid, 850 invalid" from a bulk job, or '' when the API gives no counts (older jobs).
+     *
+     * @param array<string, mixed> $state
+     */
+    public static function catchallResolved(array $state): string
+    {
+        $s = is_array($state['summary'] ?? null) ? $state['summary'] : [];
+        if (!isset($s['catchAllResolvedValid'], $s['catchAllResolvedInvalid'])) {
+            return '';
+        }
+
+        return sprintf('Catch-all resolved: %d valid, %d invalid', (int) $s['catchAllResolvedValid'], (int) $s['catchAllResolvedInvalid']);
     }
 
     /** @return array<string, mixed> */
