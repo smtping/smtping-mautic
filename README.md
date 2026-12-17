@@ -71,14 +71,19 @@ Add `-v` to print the full API answer.
 
 | band | statuses | suggested action |
 | --- | --- | --- |
-| `safe` | valid, valid_catchall, alias | send |
+| `safe` | valid, alias | send |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full, no_reply | remove or mark Do Not Contact |
 | `judgement` | catch_all, risky, risky_legacy, unknown, role and others | send to engaged contacts only |
 
+- `catchall`: The domain accepts every address and this one could not be confirmed. Send carefully, in small batches.
 - `risky`: We tried to check this mailbox, but its mail server could not be reached, refused our check, or accepted the address without any proof. It may exist or not. Send only to people who opened or clicked recently, in small batches. Charged like every verdict. Only unknown is free.
 - `unknown`: We could not check this address this time, for example because its DNS did not answer. Unknown is free: check it again later.
 
 Segment example: filter **SMTPing band** equals `safe` to build a send-ready segment.
+
+## Catch-all resolved
+
+A catch-all domain accepts every address, so most checkers stop there. SMTPing still gives many of these addresses a clear answer, valid or invalid: we call them catch-all resolved. The ones that stay Catch-all could not be confirmed. After a bulk run (more than 10 contacts), the command prints how many: they are already included in the other counts.
 
 ## Credits
 

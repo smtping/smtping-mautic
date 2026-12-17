@@ -183,6 +183,11 @@ class VerifyContactsCommand extends Command
             }
         }
 
+        $resolved = SmtpingClient::catchallResolved($state);
+        if ('' !== $resolved) {
+            $output->writeln($resolved.' (already included in the counts below).');
+        }
+
         return $counts;
     }
 }
