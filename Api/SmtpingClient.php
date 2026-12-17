@@ -29,7 +29,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.1.0',
+                'User-Agent' => 'smtping-mautic/1.1.1',
             ],
         ]);
     }
@@ -43,6 +43,7 @@ class SmtpingClient
             return 'avoid';
         }
 
+        // catch_all, risky, risky_legacy, unknown, and any verdict added to the API later.
         return 'judgement';
     }
 

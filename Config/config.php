@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 return [
     'name'        => 'SMTPing Email Verifier',
-    'description' => 'Verify contacts with SMTPing, block risky addresses on forms and route campaigns by verification result.',
-    'version'     => '1.1.0',
+    'description' => 'Verify contacts with SMTPing, block harmful addresses on forms and route campaigns by verification result.',
+    'version'     => '1.1.1',
     'author'      => 'SMTPing',
     'services'    => [
         'integrations' => [
