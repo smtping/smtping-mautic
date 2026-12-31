@@ -30,7 +30,7 @@ class SmtpingClient
             'headers'     => [
                 'X-API-Key'  => $apiKey,
                 'Accept'     => 'application/json',
-                'User-Agent' => 'smtping-mautic/1.2.0',
+                'User-Agent' => 'smtping-mautic/1.2.1',
             ],
         ]);
     }
@@ -153,11 +153,14 @@ class SmtpingClient
     private function request(string $method, string $path, ?array $body = null): array
     {
         $options = null === $body ? [] : ['json' => $body];
+        // Only a GET is sent again after a lost answer: a second POST could start, and charge, the same list twice.
+        // 429 and 503 are safe: nothing was done.
+        $read = 'GET' === $method;
         for ($attempt = 0; ; ++$attempt) {
             try {
                 $res = $this->http->request($method, $path, $options);
             } catch (GuzzleException $e) {
-                if ($attempt < $this->maxRetries) {
+                if ($read && $attempt < $this->maxRetries) {
                     usleep($this->backoff($attempt + 1));
                     continue;
                 }
@@ -171,7 +174,7 @@ class SmtpingClient
 
                 return is_array($data) ? $data : [];
             }
-            if ((429 === $status || $status >= 500) && $attempt < $this->maxRetries) {
+            if ((429 === $status || 503 === $status || ($read && $status >= 500)) && $attempt < $this->maxRetries) {
                 $retry = (int) $res->getHeaderLine('Retry-After');
                 usleep($retry > 0 ? $retry * 1000000 : $this->backoff($attempt + 1));
                 continue;

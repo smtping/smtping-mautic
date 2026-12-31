@@ -146,5 +146,22 @@ namespace {
     check('an older list is read, valid_catchall without a band stays safe', [0, true], [$code, str_contains($out, 'Done. safe: 2, judgement: 1, avoid: 1')]);
     check('it says nothing about resolved catch-alls', false, str_contains($out, 'Catch-all resolved'));
     check('a form accepts the retired verdict', null, form($s, 'info@catchall.example'));
+
+    // How many times the API receives a request it answers with this code.
+    function received(int $code, callable $call): int
+    {
+        @unlink(sys_get_temp_dir().'/smtping-received');
+        try {
+            $call('fail-'.$code);
+        } catch (Exception $e) {
+        }
+
+        return strlen((string) @file_get_contents(sys_get_temp_dir().'/smtping-received'));
+    }
+    check('a list is created once after 500', 1, received(500, fn ($k) => (new MauticPlugin\SmtpingBundle\Api\SmtpingClient($k))->createBulk(['ann@example.com'])));
+    check('a list is created once after 502', 1, received(502, fn ($k) => (new MauticPlugin\SmtpingBundle\Api\SmtpingClient($k))->createBulk(['ann@example.com'])));
+    check('a list is created once after 504', 1, received(504, fn ($k) => (new MauticPlugin\SmtpingBundle\Api\SmtpingClient($k))->createBulk(['ann@example.com'])));
+    check('it is sent again after 503: nothing was done', 4, received(503, fn ($k) => (new MauticPlugin\SmtpingBundle\Api\SmtpingClient($k))->createBulk(['ann@example.com'])));
+    check('a read is sent again', 4, received(500, fn ($k) => (new MauticPlugin\SmtpingBundle\Api\SmtpingClient($k))->getBulk('job-1')));
     echo "All good\n";
 }
